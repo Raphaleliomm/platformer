@@ -2,47 +2,7 @@
 
 A custom 2D retro platformer built **from scratch** in Python using [Pygame-CE](https://pyga.me/). No high-level engines (Godot, Unity, etc.) — every system is hand-rolled for learning and total control.
 
-## Project Structure
-
-```
-retro_platformer/
-├── main.py                     # Entry point — bootstraps the game
-├── requirements.txt            # Dependencies (pygame-ce)
-├── README.md
-├── assets/                     # Sprites, tile sets, sounds (future)
-├── data/
-│   └── levels/
-│       ├── __init__.py
-│       └── level_001.py        # Sample level data (40×15 grid)
-└── src/
-    ├── __init__.py
-    ├── core/                   # Engine core
-    │   ├── __init__.py
-    │   ├── settings.py         # All configuration constants
-    │   ├── game.py             # Delta-time game loop
-    │   └── scene.py            # Scene system (GameplayScene, etc.)
-    ├── entities/               # Entity hierarchy
-    │   ├── __init__.py
-    │   └── entity.py           # Base Entity class
-    ├── input/                  # Input handling
-    │   ├── __init__.py
-    │   └── handler.py          # Action-mapped keyboard polling
-    ├── rendering/              # Rendering pipeline
-    │   ├── __init__.py
-    │   └── camera.py           # Viewport / Camera with smooth follow
-    ├── tilemap/                # Grid-based level system
-    │   ├── __init__.py
-    │   ├── tile.py             # Tile definition & registry
-    │   ├── tileset.py          # Tile rendering (colours → surfaces)
-    │   ├── constants.py        # Tile ID registration
-    │   └── tilemap.py          # Tilemap class (grid, collision rects, draw)
-    └── utils/                  # Shared utilities
-        ├── __init__.py
-        ├── math.py             # clamp, lerp, sign, approach, etc.
-        └── aabb.py             # Custom AABB collision detection & resolution
-```
-
-## Architecture
+ 
 
 ### Delta-Time Game Loop (`src/core/game.py`)
 - `pygame.time.Clock.tick_busy_loop()` for precise delta-time measurement in seconds.
