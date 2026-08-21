@@ -30,7 +30,7 @@ def resolve_collisions_f(
     ex: float, ey: float, ew: float, eh: float,
     solid_rects: list[pygame.Rect],
     vx: float, vy: float,
-) -> tuple[float, float, bool, bool]:
+) -> tuple[float, float, bool, bool, bool]:
     """
     Resolve an entity (float AABB) against a list of solid tile rects.
 
@@ -50,10 +50,11 @@ def resolve_collisions_f(
 
     Returns
     -------
-    (corrected_x, corrected_y, hit_ground, hit_wall)
+    (corrected_x, corrected_y, hit_ground, hit_wall, hit_ceiling)
     """
     hit_ground = False
     hit_wall = False
+    hit_ceiling = False
 
     for tile_rect in solid_rects:
         tx, ty, tw, th = tile_rect.x, tile_rect.y, tile_rect.width, tile_rect.height
@@ -86,7 +87,8 @@ def resolve_collisions_f(
                 ey -= overlap_top    # push up → was on ground
                 hit_ground = True
             else:
-                ey += overlap_bottom # push down → hit ceiling
-            # Don't set hit_wall here
+                ey += overlap_bottom # push down → hit a ceiling from below
+                if vy < 0.0:
+                    hit_ceiling = True
 
-    return ex, ey, hit_ground, hit_wall
+    return ex, ey, hit_ground, hit_wall, hit_ceiling

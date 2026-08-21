@@ -11,8 +11,16 @@ A custom 2D retro platformer built **from scratch** in Python using [Pygame-CE](
 
 ### Physics & Kinematics (`src/core/scene.py` + `src/entities/entity.py`)
 - Velocity, acceleration, gravity, and friction applied per-frame with `dt`.
-- Player input drives acceleration; friction decelerates when no input is held.
+- **Light slipperiness**: momentum builds up over a short time, and the
+  player glides a moment after releasing a key instead of stopping dead.
+  Starting to move gives an instant little kick, so walking feels snappy.
+- Ground vs. air tuning (`src/core/settings.py`): air acceleration is a bit
+  lower and air friction is nearly zero, so jumps keep horizontal momentum
+  for cleaner arcs and landings.
 - Gravity pulls the player down; terminal velocity is clamped.
+- Hitting a ceiling from below **bounces the player back down with energy
+  loss** (restitution) plus a minimum push, so the top of a jumppable
+  block never feels sticky.
 - **Custom collision resolution** coming in a later step (AABB system already written in `src/utils/aabb.py`).
 
 ### Collision Detection (`src/utils/aabb.py`)

@@ -50,13 +50,20 @@ TILE_PLATFORM = 5                # one-way platform (pass-through from below)
 # ── Physics (world units = pixels) ───────────────────────────────────────
 GRAVITY = 980.0                   # px / s²
 MAX_FALL_SPEED = 600.0            # terminal velocity
-PLAYER_ACCELERATION = 500.0       # horizontal accel px/s²
-PLAYER_MAX_SPEED = 250.0          # horizontal max speed px/s
-PLAYER_FRICTION = 0.85            # multiplier per second (applied per frame via pow)
+PLAYER_ACCELERATION = 1200.0      # horizontal accel px/s² (on the ground) – low value = ice-feel
+PLAYER_AIR_ACCELERATION = 600.0   # horizontal accel px/s² (in the air – a bit lower = floatier jumps)
+PLAYER_MAX_SPEED = 160.0          # horizontal max speed px/s
+PLAYER_INITIAL_SPEED = 90.0     # instant kick when you first press a direction – snappy starting momentum
+PLAYER_GROUND_FRICTION = 700.0    # px/s² – brief glide after letting go (lower = more slippery)
+PLAYER_AIR_FRICTION = 25.0        # px/s² – near zero so jumps keep their momentum (lower = more slippery)
 PLAYER_JUMP_VELOCITY = -350.0     # initial upward velocity (negative = up)
+PLAYER_CEILING_BOUNCE = 0.15      # restitution when hitting a ceiling from below (higher = stronger bounce)
+PLAYER_CEILING_BOUNCE_MIN = 40.0  # minimum downward push so a near-scaled hit still peels the player off
 
 # ── Camera ───────────────────────────────────────────────────────────────
-CAMERA_LERP_SPEED = 8.0           # smooth camera follow (higher = snappier)
+CAMERA_LERP_SPEED = 8.0           # base follow speed (higher = snappier)
+CAMERA_DISTANCE_GAIN = 0.24       # extra follow speed per px of player distance from centre
+CAMERA_LERP_MAX_SPEED = 40.0      # cap so far targets never snap-teleport
 CAMERA_DEAD_ZONE_X = 0.3          # fraction of screen width before camera moves
 CAMERA_DEAD_ZONE_Y = 0.3          # fraction of screen height
 

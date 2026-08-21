@@ -5,12 +5,16 @@ The camera tracks a target entity (typically the player) with
 optional dead-zone and smooth lerp interpolation.
 """
 
+import math
+
 import pygame
 
 from src.core.settings import (
     GAME_WIDTH,
     GAME_HEIGHT,
     CAMERA_LERP_SPEED,
+    CAMERA_DISTANCE_GAIN,
+    CAMERA_LERP_MAX_SPEED,
 )
 
 
@@ -66,18 +70,26 @@ class Camera:
 
     def update(self, dt: float) -> None:
         """
-        Smoothly interpolate the camera toward its target position
-        using exponential ease (framerate-independent).
-        """
-        # Exponential ease: factor approaches 1.0 over time.
-        # Clamp the base to avoid complex numbers from pow(negative, dt).
-        raw_base = 1.0 - CAMERA_LERP_SPEED * dt
-        base = max(0.0, raw_base)
-        lerp_factor = 1.0 - pow(base, dt)
-        lerp_factor = max(0.0, min(1.0, lerp_factor))
+        Smoothly interpolate the camera toward its target position.
 
-        self.x += (self._target_x - self.x) * lerp_factor
-        self.y += (self._target_y - self.y) * lerp_factor
+        The follow rate grows with the distance to the target, so the
+        farther the player drifts from the view centre the faster the
+        camera catches up (while still easing in exponentially).
+        At a constant walking speed this keeps the player roughly at
+        the same on-screen position.
+        """
+        dx = self._target_x - self.x
+        dy = self._target_y - self.y
+        distance = math.hypot(dx, dy)
+
+        rate = CAMERA_LERP_SPEED + distance * CAMERA_DISTANCE_GAIN
+        rate = min(rate, CAMERA_LERP_MAX_SPEED)
+
+        # Exponential ease, framerate-independent.
+        lerp_factor = 1.0 - math.exp(-rate * dt)
+
+        self.x += dx * lerp_factor
+        self.y += dy * lerp_factor
 
     def apply(self, world_rect: pygame.Rect) -> pygame.Rect:
         """

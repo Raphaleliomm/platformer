@@ -108,23 +108,45 @@ class GameplayScene(Scene):
         """
         Convert player input into horizontal velocity.
         Does NOT apply gravity — that's done in _apply_gravity.
+
+        Ground and air are tuned differently for a cleaner feel:
+          - Acceleration slowly builds up momentum instead of being instant.
+          - On the ground, releasing a key lets the player glide a short
+            moment before coming to a stop (light slipperiness).
+          - In the air, friction is nearly zero, so jumps keep the player's
+            horizontal momentum for smoother arcs and landings.
         """
         from src.core.settings import (
             PLAYER_ACCELERATION,
+            PLAYER_AIR_ACCELERATION,
             PLAYER_MAX_SPEED,
-            PLAYER_FRICTION,
+            PLAYER_INITIAL_SPEED,
+            PLAYER_GROUND_FRICTION,
+            PLAYER_AIR_FRICTION,
         )
+        from src.utils.math import approach
+
+        on_ground = self.player.on_ground
+        accel = PLAYER_ACCELERATION if on_ground else PLAYER_AIR_ACCELERATION
+        friction = PLAYER_GROUND_FRICTION if on_ground else PLAYER_AIR_FRICTION
 
         h = self.input.get_horizontal()
 
         if h != 0:
-            # Accelerate
-            self.player.vx += h * PLAYER_ACCELERATION * dt
-        else:
-            # Friction (framerate-independent exponential decay)
-            self.player.vx *= pow(1.0 - PLAYER_FRICTION, dt * 60.0)
-            if abs(self.player.vx) < 0.5:
-                self.player.vx = 0.0
+            if (
+                self.player.vx == 0.0
+                or self.player.vx * h < 0.0            # switched direction
+                or abs(self.player.vx) < PLAYER_INITIAL_SPEED
+            ):
+                # Instant kick: give walking a snappy initial momentum so
+                # starting to move feels responsive, not sluggish.
+                self.player.vx = h * PLAYER_INITIAL_SPEED
+            else:
+                # Accelerate toward max speed
+                self.player.vx += h * accel * dt
+        elif self.player.vx != 0.0:
+            # Friction: slide to a stop at a fixed rate (framerate-independent)
+            self.player.vx = approach(self.player.vx, 0.0, friction * dt)
 
         # Clamp horizontal speed
         self.player.vx = max(
@@ -165,7 +187,7 @@ class GameplayScene(Scene):
         probe_rect = pygame.Rect(int(ex) - 2, int(ey) - 2, int(pw) + 4, int(ph) + 4)
         solid_rects = self.tilemap.get_solid_rects_in_region(probe_rect)
 
-        ex, ey, hit_ground_x, hit_wall = resolve_collisions_f(
+        ex, ey, hit_ground_x, hit_wall, hit_ceiling_x = resolve_collisions_f(
             ex, ey, pw, ph, solid_rects, self.player.vx, self.player.vy
         )
         self.player.x = ex
@@ -179,7 +201,7 @@ class GameplayScene(Scene):
         probe_rect = pygame.Rect(int(ex) - 2, int(ey) - 2, int(pw) + 4, int(ph) + 4)
         solid_rects = self.tilemap.get_solid_rects_in_region(probe_rect)
 
-        ex, ey, hit_ground, hit_wall_y = resolve_collisions_f(
+        ex, ey, hit_ground, hit_wall_y, hit_ceiling = resolve_collisions_f(
             ex, ey, pw, ph, solid_rects, self.player.vx, self.player.vy
         )
         self.player.y = ey
@@ -188,3 +210,16 @@ class GameplayScene(Scene):
         self.player.on_ground = hit_ground
         if hit_ground:
             self.player.vy = 0.0
+        elif hit_ceiling:
+            # Hit a ceiling while jumping upward: bounce the player back
+            # down with energy loss instead of letting them stick to the
+            # underside of the block. The min-speed floor guarantees the
+            # push-back is always noticeable, even for very soft taps.
+            from src.core.settings import (
+                PLAYER_CEILING_BOUNCE,
+                PLAYER_CEILING_BOUNCE_MIN,
+            )
+            self.player.vy = max(
+                PLAYER_CEILING_BOUNCE * abs(self.player.vy),
+                PLAYER_CEILING_BOUNCE_MIN,
+            )
