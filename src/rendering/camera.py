@@ -5,6 +5,8 @@ The camera tracks a target entity (typically the player) with
 optional dead-zone and smooth lerp interpolation.
 """
 
+from math import expm1
+
 import pygame
 
 from src.core.settings import (
@@ -69,12 +71,7 @@ class Camera:
         Smoothly interpolate the camera toward its target position
         using exponential ease (framerate-independent).
         """
-        # Exponential ease: factor approaches 1.0 over time.
-        # Clamp the base to avoid complex numbers from pow(negative, dt).
-        raw_base = 1.0 - CAMERA_LERP_SPEED * dt
-        base = max(0.0, raw_base)
-        lerp_factor = 1.0 - pow(base, dt)
-        lerp_factor = max(0.0, min(1.0, lerp_factor))
+        lerp_factor = -expm1(-CAMERA_LERP_SPEED * dt)
 
         self.x += (self._target_x - self.x) * lerp_factor
         self.y += (self._target_y - self.y) * lerp_factor
