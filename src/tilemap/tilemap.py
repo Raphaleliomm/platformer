@@ -90,10 +90,12 @@ class Tilemap:
         that intersects *region*.  Used by the physics system.
         """
         rects: list[pygame.Rect] = []
+        if region.width <= 0 or region.height <= 0:
+            return rects
         start_col = max(0, region.left // TILE_SIZE)
-        end_col = min(self.cols - 1, region.right // TILE_SIZE)
+        end_col = min(self.cols - 1, (region.right - 1) // TILE_SIZE)
         start_row = max(0, region.top // TILE_SIZE)
-        end_row = min(self.rows - 1, region.bottom // TILE_SIZE)
+        end_row = min(self.rows - 1, (region.bottom - 1) // TILE_SIZE)
 
         for row in range(start_row, end_row + 1):
             for col in range(start_col, end_col + 1):

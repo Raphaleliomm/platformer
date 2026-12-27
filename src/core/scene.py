@@ -10,16 +10,14 @@ Every scene must implement:
 The Game loop delegates to whichever scene is currently active.
 """
 
-from typing import Optional
+from math import ceil, floor
 
 import pygame
 
 from src.rendering.camera import Camera
 from src.tilemap.tilemap import Tilemap
-from src.tilemap.tileset import Tileset
 from src.entities.entity import Entity
 from src.input.handler import InputHandler
-from src.utils.aabb import resolve_collisions_f
 
 
 class Scene:
@@ -154,37 +152,36 @@ class GameplayScene(Scene):
         collisions with solid tiles after each axis.
         Uses float-based AABB to avoid integer truncation issues.
         """
-        pw = self.player.width
-        ph = self.player.height
+        p = self.player
 
-        # ── 1. Move on X axis ───────────────────────────────────────────
-        ex = self.player.x + self.player.vx * dt
-        ey = self.player.y
+        # Query the whole path so a long frame cannot skip a thin obstacle.
+        def tiles(x0, y0, x1, y1):
+            left, top = floor(x0), floor(y0)
+            region = pygame.Rect(left, top, ceil(x1) - left, ceil(y1) - top)
+            for rect in self.tilemap.get_solid_rects_in_region(region):
+                col, row = self.tilemap.world_to_tile(rect.x, rect.y)
+                yield rect, self.tilemap.is_one_way(col, row)
 
-        # Gather solid rects near the player's bounding box
-        probe_rect = pygame.Rect(int(ex) - 2, int(ey) - 2, int(pw) + 4, int(ph) + 4)
-        solid_rects = self.tilemap.get_solid_rects_in_region(probe_rect)
+        x = p.x + p.vx * dt
+        for rect, one_way in tiles(min(x, p.x) - 1, p.y, max(x, p.x) + p.width + 1, p.y + p.height):
+            if one_way:
+                continue
+            if p.x + p.width <= rect.left <= x + p.width:
+                x = rect.left - p.width
+                p.vx = 0.0
+            elif x <= rect.right <= p.x:
+                x = rect.right
+                p.vx = 0.0
+        p.x = x
 
-        ex, ey, hit_ground_x, hit_wall = resolve_collisions_f(
-            ex, ey, pw, ph, solid_rects, self.player.vx, self.player.vy
-        )
-        self.player.x = ex
-        if hit_wall:
-            self.player.vx = 0.0
-
-        # ── 2. Move on Y axis ───────────────────────────────────────────
-        ex = self.player.x
-        ey = self.player.y + self.player.vy * dt
-
-        probe_rect = pygame.Rect(int(ex) - 2, int(ey) - 2, int(pw) + 4, int(ph) + 4)
-        solid_rects = self.tilemap.get_solid_rects_in_region(probe_rect)
-
-        ex, ey, hit_ground, hit_wall_y = resolve_collisions_f(
-            ex, ey, pw, ph, solid_rects, self.player.vx, self.player.vy
-        )
-        self.player.y = ey
-
-        # Update ground / ceiling states
-        self.player.on_ground = hit_ground
-        if hit_ground:
-            self.player.vy = 0.0
+        p.on_ground = False
+        y = p.y + p.vy * dt
+        for rect, one_way in tiles(p.x, min(y, p.y) - 1, p.x + p.width, max(y, p.y) + p.height + 1):
+            if p.y + p.height <= rect.top <= y + p.height:
+                y = rect.top - p.height
+                p.on_ground = True
+                p.vy = 0.0
+            elif not one_way and y <= rect.bottom <= p.y:
+                y = rect.bottom
+                p.vy = 0.0
+        p.y = y

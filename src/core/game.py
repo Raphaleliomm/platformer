@@ -8,6 +8,7 @@ generic and reusable.
 """
 
 import sys
+from typing import TYPE_CHECKING
 
 import pygame
 
@@ -24,6 +25,10 @@ from src.core.settings import (
     SHOW_DEBUG_OVERLAY,
     SHOW_TILE_GRID,
 )
+
+
+if TYPE_CHECKING:
+    from src.core.scene import Scene
 
 
 class Game:
